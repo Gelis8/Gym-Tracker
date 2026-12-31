@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gym Tracker</title>
+    <style>
+        h1, h2 {
+               text-align: center;
+               text-decoration: underline;
+               font-family: Arial, sans-serif;
+               color: rgb(183, 194, 89);
+        }
+
+        body {
+            font: 18px system-ui;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 16px;
+            background: linear-gradient(135deg, #001646, #22004b, #3d0000);
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-size: cover;
+            color: rgb(89, 196, 98);
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            margin: 12px 0;
+            font-size: 18px;
+            color: rgb(41, 141, 158);
+            background: #222;
+            border: 1px solid #777;
+            border-radius: 8px;
+        }
+
+        button:hover {
+            background: #333;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Giles Gym Tracker Extreme Delux World Premiere Exclusive Hottest DJ Mix</h1>
+    <p>Choose today's workout:</p>
+
+    <button data-workout="A">Full Body A — Chest/back</button>
+    <button data-workout="B">Full Body B — Back/shoulders</button>
+    <button data-workout="C">Full Body C — Hypertrophy</button>
+    <button id="clear-history">Clear workout history</button>
+
+    <section id="workout"></section>
+    <section id="history">
+        <h2>Workout History</h2>
+        <div id="history-list">Saved workouts will appear here.</div>
+    </section>
+
+    <script>
+        const workouts = {
+            A: {
+                name: "Full Body A — Chest/back",
+                exercises: [
+                    { name: "Squat", sets: 3, reps: "6–8" },
+                    { name: "Machine row", sets: 3, reps: "8–12" },
+                    { name: "Romanian deadlift", sets: 3, reps: "8–10" },
+                    { name: "Lateral raise", sets: 3, reps: "12–20" },
+                    { name: "Bench press", sets: 3, reps: "6–10" },
+                    { name: "Bicep curl", sets: 2, reps: "10–15" },
+                    { name: "Triceps extension", sets: 2, reps: "10–15" }
+                ]
+            },
+            B: {
+                name: "Full Body B — Back/shoulder",
+                exercises: [
+                    { name: "Deadlift", sets: 3, reps: "5–8" },
+                    { name: "Overhead press", sets: 3, reps: "6–10" },
+                    { name: "Lat pulldown/pull-up", sets: 3, reps: "8–12" },
+                    { name: "Leg press or squat", sets: 3, reps: "8–12" },
+                    { name: "Incline DB press", sets: 3, reps: "8–12" },
+                    { name: "DB curl + triceps extension", sets: 3, reps: "10–15 each" }
+                ]
+            },
+            C: {
+                name: "Full Body C — Hypertrophy",
+                exercises: [
+                    { name: "Lunges or Bulgarian split squats", sets: 3, reps: "8–12 each leg" },
+                    { name: "Incline bench press", sets: 3, reps: "8–12" },
+                    { name: "Hip thrust", sets: 3, reps: "8–12" },
+                    { name: "Leg curl", sets: 3, reps: "10–15" },
+                    { name: "Dumbbell rows", sets: 3, reps: "8–12" },
+                    { name: "Lateral raise", sets: 3, reps: "12–20" },
+                    { name: "Optional arms", sets: 2, reps: "10–15 each" }
+                ]
+            }
+        };
+        function renderHistory() {
+            const historyList = document.querySelector("#history-list");
+            const history = JSON.parse(localStorage.getItem("workout-history") || "[]");
+
+            historyList.replaceChildren();
+
+            if (history.length === 0) {
+                historyList.textContent = "No saved workouts yet.";
+                return;
+            }
+
+            history.map((session, index) => ({ session, index }))
+                .reverse()
+                .forEach(({ session, index }) => {
+                    const entry = document.createElement("div");
+                    const date = new Date(session.date).toLocaleString("en-AU", {
+                        dateStyle: "medium",
+                        timeStyle: "short"
+                    });
+                    const title = document.createElement("h3");
+
+                    title.textContent = `${session.workout} — ${date}`;
+                    entry.append(title);
+                    if (session.note) {
+                        const note = document.createElement("p");
+                        note.textContent = `Note: ${session.note}`;
+                        entry.append(note);
+                    }
+
+                    const list = document.createElement("ul");
+                    session.exercises.forEach(exercise => {
+                        const item = document.createElement("li");
+                        item.textContent =
+                            `${exercise.name}: ${exercise.sets} sets × ${exercise.reps} reps × ${exercise.weight || "—"} weight`;
+                        list.append(item);
+                    });
+
+                    entry.append(list);
+                    const deleteButton = document.createElement("button");
+                    deleteButton.textContent = "Delete this workout";
+
+                    deleteButton.addEventListener("click", () => {
+                        if (!confirm("Delete this saved workout?")) return;
+
+                        const currentHistory = JSON.parse(
+                            localStorage.getItem("workout-history") || "[]"
+                        );
+                        currentHistory.splice(index, 1);
+                        localStorage.setItem("workout-history", JSON.stringify(currentHistory));
+                        renderHistory();
+                    });
+
+                    entry.append(deleteButton);
+                    historyList.append(entry);
+                });
+        }
+
+        renderHistory();
+
+        document.querySelectorAll("button").forEach(button => {
+            button.addEventListener("click", () => {
+                const workout = workouts[button.dataset.workout];
+                const section = document.querySelector("#workout");
+                section.replaceChildren();
+
+                const heading = document.createElement("h2");
+                heading.textContent = workout.name;
+                section.append(heading);
+
+                const list = document.createElement("ul");
+
+                workout.exercises.forEach(exercise => {
+                    const item = document.createElement("li");
+
+                    if (typeof exercise === "string") {
+                        item.textContent = exercise;
+                    } else {
+                        item.textContent = exercise.name;
+                        item.dataset.exercise = exercise.name;
+
+                        const row = document.createElement("p");
+
+                        const sets = document.createElement("input");
+                        sets.type = "number";
+                        sets.style.width = "30px";
+                        sets.value = exercise.sets;
+                        sets.dataset.field = "sets";
+                        sets.setAttribute("aria-label", `${exercise.name} sets`);
+
+                        const reps = document.createElement("input");
+                        reps.type = "text";
+                        reps.style.width = "85px";
+                        reps.value = exercise.reps;
+                        reps.dataset.field = "reps";
+                        reps.setAttribute("aria-label", `${exercise.name} reps`);
+
+                        const weight = document.createElement("input");
+                        weight.type = "number";
+                        weight.style.width = "70px";
+                        weight.placeholder = "weight";
+                        weight.dataset.field = "weight";
+                        weight.setAttribute("aria-label", `${exercise.name} weight`);
+                        const storageKey = `workout-${button.dataset.workout}-${exercise.name}`;
+
+                        [[sets, "sets"], [reps, "reps"], [weight, "weight"]].forEach(([input, field]) => {
+                            const key = `${storageKey}-${field}`;
+                            input.value = localStorage.getItem(key) ?? input.value;
+                            input.addEventListener("input", () => {
+                                localStorage.setItem(key, input.value);
+                            });
+                        });
+                        row.append(sets, " sets × ", reps, " reps × ", weight, " weight");
+                        item.append(row);
+                    }
+
+                    list.append(item);
+                });
+
+                section.append(list);
+                const noteInput = document.createElement("input");
+                noteInput.style.width = "100%";
+                noteInput.style.boxSizing = "border-box";
+                noteInput.type = "text";
+                noteInput.placeholder = "Workout note (optional)";
+                noteInput.setAttribute("aria-label", "Workout note");
+                section.append(noteInput);
+                const saveButton = document.createElement("button");
+                saveButton.textContent = "Save workout";
+
+                saveButton.addEventListener("click", () => {
+                    const exercises = [...list.querySelectorAll("li[data-exercise]")].map(item => {
+                        const values = {};
+                        item.querySelectorAll("input[data-field]").forEach(input => {
+                            values[input.dataset.field] = input.value;
+                        });
+                        return { name: item.dataset.exercise, ...values };
+                    });
+
+                    const key = "workout-history";
+                    const history = JSON.parse(localStorage.getItem(key) || "[]");
+
+                    history.push({
+                        date: new Date().toISOString(),
+                        workout: button.dataset.workout,
+                        exercises,
+                        note: noteInput.value
+                    });
+
+                    localStorage.setItem(key, JSON.stringify(history));
+                    renderHistory();
+                    saveButton.textContent = "Saved!";
+                });
+
+                section.append(saveButton);
+                const backButton = document.createElement("button");
+                backButton.textContent = "Back to workouts";
+
+                backButton.addEventListener("click", () => {
+                    section.replaceChildren();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                });
+
+                section.append(backButton);
+            });
+        });
+        document.querySelector("#clear-history").addEventListener("click", () => {
+            if (confirm("Delete all saved workout history? This cannot be undone.")) {
+                localStorage.removeItem("workout-history");
+                renderHistory();
+            }
+        });
+    </script>
+</body>
+
+</html>
